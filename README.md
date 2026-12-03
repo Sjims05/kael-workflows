@@ -23,7 +23,7 @@ on:
         required: true
 jobs:
   release:
-    uses: Sjims05/kael-workflows/.github/workflows/tauri-release.yml@v1
+    uses: Sjims05/kael-workflows/.github/workflows/tauri-release.yml@v1.1.0
     permissions:
       contents: write
     with:
@@ -43,4 +43,5 @@ A **private** app (its releases can't be downloaded without signing in): `privat
 point at the files' API addresses, which the app's updater reads with the user's GitHub sign-in (kael-kit:
 `github::private_update_endpoint`; the app's GitHub App needs **Contents: read**).
 
-Versions: apps use the `v1` tag; a change that would break an app's call becomes `v2`.
+Versions: exact tags that never move (`v1.1.0`); an app names one and moves to a newer one on purpose. A change that
+would break an app's call raises the first number (`v2.0.0`). (`v1` is the first version, without `private-updates`.)
