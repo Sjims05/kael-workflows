@@ -39,4 +39,8 @@ Secrets in the app's repo: `TAURI_SIGNING_PRIVATE_KEY` (+ `_PASSWORD`); `KIT_TOK
 (kael-kit): a fine-grained token with **Contents: read** on them; for Android `ANDROID_KEYSTORE_BASE64`,
 `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`.
 
+A **private** app (its releases can't be downloaded without signing in): `private-updates: true` makes `latest.json`
+point at the files' API addresses, which the app's updater reads with the user's GitHub sign-in (kael-kit:
+`github::private_update_endpoint`; the app's GitHub App needs **Contents: read**).
+
 Versions: apps use the `v1` tag; a change that would break an app's call becomes `v2`.

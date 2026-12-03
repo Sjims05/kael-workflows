@@ -31,6 +31,11 @@ on:
         description: Repositories checked out beside the app (owner/name, one per line), as on the development PC (../name)
         type: string
         default: ''
+      private-updates:
+        description: A private app's release; latest.json points at API addresses, which its updater reads with the
+          signed-in token (kael-kit github::private_update_endpoint)
+        type: boolean
+        default: false
       drop-dev-packages:
         description: Development-only npm packages a release can't fetch (space-separated)
         type: string
@@ -124,6 +129,30 @@ jobs:
           releaseBody: ${{ steps.notes.outputs.text }}
           releaseDraft: true
           includeUpdaterJson: true
+
+      # A private repo's files can't be fetched by their browser addresses, even with a token: latest.json gets each
+      # file's API address instead (fetched with the token and "Accept: application/octet-stream").
+      - name: Private updates
+        if: ${{ inputs.private-updates }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern latest.json --dir private-updates
+          gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$TAG\") | .assets" > private-updates/assets.json
+          node -e '
+            const fs = require("fs")
+            const json = JSON.parse(fs.readFileSync("private-updates/latest.json", "utf8"))
+            const assets = JSON.parse(fs.readFileSync("private-updates/assets.json", "utf8"))
+            for (const platform of Object.values(json.platforms ?? {})) {
+              const name = decodeURIComponent(platform.url.split("/").pop())
+              const asset = assets.find((a) => a.name === name)
+              if (!asset) throw new Error(`no asset named ${name}`)
+              platform.url = asset.url
+            }
+            fs.writeFileSync("private-updates/latest.json", JSON.stringify(json, null, 2))
+          '
+          gh release upload "$TAG" private-updates/latest.json --repo "$GITHUB_REPOSITORY" --clobber
 
   # The phone's APK, added to the same draft release, signed with the app's Android release key: Android installs
   # an update only when it's signed like the installed app.
